@@ -5,15 +5,14 @@ import devtoolsfx.event.EventSource;
 import devtoolsfx.scenegraph.Element;
 import devtoolsfx.scenegraph.WindowProperties;
 import devtoolsfx.scenegraph.attributes.AttributeCategory;
+import java.util.List;
+import java.util.Map;
 import javafx.application.Application;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.scene.Parent;
 import javafx.scene.control.Control;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * The connector serves as the main entry point for application monitoring. It accepts
@@ -71,6 +70,13 @@ public interface Connector {
      * {@link #selectWindow(int)}.
      */
     void selectNode(int uid, Element element, @Nullable HighlightOptions opts);
+
+    /**
+     * Selects and starts monitoring the node attributes and visual highlights of the
+     * specified element's bounds, if possible. This method is mutually exclusive with
+     * {@link #selectWindow(int)}.
+     */
+    void selectNode(int uid, Element element, @Nullable HighlightOptions opts, @Nullable Highlight highlight);
 
     /**
      * The opposite of {@link #selectNode(int, Element, HighlightOptions)}.

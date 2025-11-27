@@ -1,6 +1,8 @@
 package devtoolsfx.connector;
 
 import devtoolsfx.util.SceneUtils;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
@@ -9,12 +11,12 @@ import javafx.scene.Parent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Shape;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import static java.lang.System.Logger;
-import static java.lang.System.Logger.Level;
 
 /**
  * Contains the logic to implement highlighting of arbitrary nodes within the given parent node.
@@ -33,7 +35,7 @@ final class BoundsPane {
     private @Nullable Parent parent;
 
     public BoundsPane() {
-        // pass
+        updateHighlight(Highlight.defaults());
     }
 
     /**
@@ -180,6 +182,18 @@ final class BoundsPane {
         }
     }
 
+    /**
+     * Applies the given {@link Highlight} to the visual elements, updating
+     * the layout bounds, bounds-in-parent, and baseline highlights accordingly.
+     *
+     * @param highlight the {@link Highlight} object containing the visual parameters to apply
+     */
+    public void updateHighlight(Highlight highlight) {
+        updateBoundsHighlight(highlight.getLayoutBounds(), layoutBoundsRect);
+        updateBoundsHighlight(highlight.getBoundsInParent(), boundsInParentRect);
+        updateBaselineHighlight(highlight.getBaseline(), baselineStroke);
+    }
+
     ///////////////////////////////////////////////////////////////////////////
 
     /**
@@ -189,12 +203,6 @@ final class BoundsPane {
     private Rectangle createBoundsInParentRect() {
         var r = new Rectangle();
         r.setId(ConnectorOptions.AUX_NODE_ID_PREFIX + "layoutBoundsRect");
-        r.setFill(null);
-        r.setStroke(Color.GREEN);
-        r.setStrokeType(StrokeType.INSIDE);
-        r.setOpacity(0.8);
-        r.getStrokeDashArray().addAll(3.0, 3.0);
-        r.setStrokeWidth(1);
         r.setManaged(false);
         r.setMouseTransparent(true);
         return r;
@@ -207,8 +215,6 @@ final class BoundsPane {
     private Rectangle createLayoutBoundsRect() {
         var r = new Rectangle();
         r.setId(ConnectorOptions.AUX_NODE_ID_PREFIX + "boundsInParentRect");
-        r.setFill(Color.YELLOW);
-        r.setOpacity(0.5);
         r.setManaged(false);
         r.setMouseTransparent(true);
         return r;
@@ -221,11 +227,44 @@ final class BoundsPane {
     private Line createBaselineStroke() {
         var l = new Line();
         l.setId(ConnectorOptions.AUX_NODE_ID_PREFIX + "baselineLine");
-        l.setStroke(Color.RED);
-        l.setOpacity(.75);
-        l.setStrokeWidth(1);
         l.setManaged(false);
         return l;
+    }
+
+    private void updateBoundsHighlight(Highlight.BoundsHighlight h, Rectangle rect) {
+        if (h.getFill() != null) {
+            rect.setFill(Color.web(h.getFill()));
+        } else {
+            rect.setFill(null);
+        }
+
+        if (h.getStroke() != null) {
+            rect.setStroke(Color.web(h.getStroke()));
+        } else {
+            rect.setStroke(null);
+        }
+        updateShapeHighlight(h, rect);
+    }
+
+    private void updateBaselineHighlight(Highlight.BaselineHighlight h, Line line) {
+        line.setStroke(Color.web(h.getStroke()));
+        updateShapeHighlight(h, line);
+    }
+
+    private void updateShapeHighlight(Highlight.AbstractHighlight h, Shape shape) {
+        shape.setStrokeType(StrokeType.valueOf(h.getStrokeType()));
+
+        shape.getStrokeDashArray().clear();
+        for (var d : h.getStrokeDashArray()) {
+            shape.getStrokeDashArray().add(d);
+        }
+        shape.setStrokeDashOffset(h.getStrokeDashOffset());
+        shape.setStrokeLineCap(StrokeLineCap.valueOf(h.getStrokeLineCap()));
+        shape.setStrokeLineJoin(StrokeLineJoin.valueOf(h.getStrokeLineJoin()));
+        shape.setStrokeMiterLimit(h.getStrokeMiterLimit());
+
+        shape.setStrokeWidth(h.getStrokeWidth());
+        shape.setOpacity(h.getOpacity());
     }
 
     /**

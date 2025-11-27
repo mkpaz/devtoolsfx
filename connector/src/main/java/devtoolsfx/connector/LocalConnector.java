@@ -8,6 +8,12 @@ import devtoolsfx.scenegraph.Element;
 import devtoolsfx.scenegraph.WindowProperties;
 import devtoolsfx.scenegraph.attributes.AttributeCategory;
 import devtoolsfx.util.SceneUtils;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.*;
 import javafx.application.Application;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -18,13 +24,6 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import java.lang.System.Logger;
-import java.lang.System.Logger.Level;
-import java.net.URI;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.util.*;
 
 /**
  * Implements the {@link Connector} interface for local (this JVM process) nodes.
@@ -140,12 +139,17 @@ public final class LocalConnector implements Connector {
     }
 
     @Override
-    public void selectNode(int uid, Element element, @Nullable HighlightOptions opts) {
+    public void selectNode(int uid, Element element, HighlightOptions opts) {
+        selectNode(uid, element, opts, null);
+    }
+
+    @Override
+    public void selectNode(int uid, Element element, @Nullable HighlightOptions opts, @Nullable Highlight highlight) {
         var monitor = monitors.get(uid);
         if (monitor != null && element.isNodeElement()) {
             var node = element instanceof LocalElement local ? local.unwrap() : monitor.findNode(element.getUID());
             if (node != null) {
-                monitor.selectNode(node, Objects.requireNonNullElse(opts, HighlightOptions.defaults()));
+                monitor.selectNode(node, Objects.requireNonNullElse(opts, HighlightOptions.defaults()), highlight);
             } else {
                 LOGGER.log(Level.WARNING, "Unable to select element: unknown node");
             }
