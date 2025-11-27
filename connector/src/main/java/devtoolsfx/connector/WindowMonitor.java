@@ -5,6 +5,7 @@ import devtoolsfx.scenegraph.Element;
 import devtoolsfx.scenegraph.WindowProperties;
 import devtoolsfx.scenegraph.attributes.AttributeCategory;
 import devtoolsfx.util.SceneUtils;
+import java.util.*;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.property.Property;
@@ -22,8 +23,6 @@ import javafx.stage.Window;
 import javafx.util.Subscription;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import java.util.*;
 
 @NullMarked
 final class WindowMonitor {
@@ -140,7 +139,7 @@ final class WindowMonitor {
     /**
      * See {@link Connector#selectNode(int, Element, HighlightOptions)}.
      */
-    public void selectNode(@Nullable Node node, @Nullable HighlightOptions opts) {
+    public void selectNode(@Nullable Node node, @Nullable HighlightOptions opts, @Nullable Highlight highlight) {
         Node prevNode = selectedNode;
         if (prevNode != null) {
             prevNode.boundsInParentProperty().removeListener(selectedNodeBoundsListener);
@@ -158,6 +157,9 @@ final class WindowMonitor {
         selectedNode.boundsInParentProperty().addListener(selectedNodeBoundsListener);
         selectedNode.layoutBoundsProperty().addListener(selectedNodeBoundsListener);
 
+        if (highlight != null) {
+            boundsPane.updateHighlight(highlight);
+        }
         boundsPane.toggleLayoutBoundsDisplay(highlightOpts.showLayoutBounds() ? selectedNode : null);
         boundsPane.toggleBoundsInParentDisplay(highlightOpts.showBoundsInParent() ? selectedNode : null);
         boundsPane.toggleBaselineDisplay(highlightOpts.showBaseline() ? selectedNode : null);
