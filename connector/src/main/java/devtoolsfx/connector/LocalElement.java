@@ -4,14 +4,15 @@ import devtoolsfx.event.EventSource;
 import devtoolsfx.scenegraph.*;
 import devtoolsfx.util.ClassInfoCache;
 import devtoolsfx.util.SceneUtils;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import javafx.scene.Node;
 import javafx.stage.Window;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * The {@link Element} implementation that directly wraps a link to the scene graph
@@ -25,6 +26,7 @@ public final class LocalElement implements Element {
     private final Vertex vertex;
     private final @Nullable NodeProperties nodeProperties;
     private final @Nullable WindowProperties windowProperties;
+    private final Map<Object, Object> properties = new ConcurrentHashMap<>();
     private final @Nullable Node node;
 
     private LocalElement(int uid,
@@ -87,6 +89,11 @@ public final class LocalElement implements Element {
     @Override
     public @Nullable WindowProperties getWindowProperties() {
         return windowProperties;
+    }
+
+    @Override
+    public Map<Object, Object> getProperties() {
+        return this.properties;
     }
 
     @Override

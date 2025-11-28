@@ -1,7 +1,7 @@
 package devtoolsfx.scenegraph;
 
 import java.util.List;
-
+import java.util.Map;
 import javafx.scene.Node;
 import javafx.stage.Window;
 import org.jspecify.annotations.NullMarked;
@@ -57,6 +57,17 @@ public interface Element {
      */
     @Nullable
     WindowProperties getWindowProperties();
+
+    /**
+     * Returns the map of properties associated with this element.
+     * <p>
+     * This map can be used to store user-defined data or metadata related to
+     * the element. The returned map is mutable, and callers may add, modify,
+     * or remove entries as needed.
+     *
+     * @return a mutable map of user-defined properties
+     */
+    Map<Object, Object> getProperties();
 
     /**
      * Checks whether the element is a wrapper around {@link Node}.
