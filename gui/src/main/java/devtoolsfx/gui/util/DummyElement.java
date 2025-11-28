@@ -4,10 +4,11 @@ import devtoolsfx.scenegraph.ClassInfo;
 import devtoolsfx.scenegraph.Element;
 import devtoolsfx.scenegraph.NodeProperties;
 import devtoolsfx.scenegraph.WindowProperties;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * Dummy class to represent the root of a scene graph element tree.
@@ -16,6 +17,8 @@ import java.util.List;
 public final class DummyElement implements Element {
 
     private final String name;
+
+    private final Map<Object, Object> properties = new ConcurrentHashMap<>();
 
     public DummyElement(String name) {
         this.name = name;
@@ -59,6 +62,11 @@ public final class DummyElement implements Element {
     @Override
     public @Nullable WindowProperties getWindowProperties() {
         return null;
+    }
+
+    @Override
+    public Map<Object, Object> getProperties() {
+        return this.properties;
     }
 
     @Override
