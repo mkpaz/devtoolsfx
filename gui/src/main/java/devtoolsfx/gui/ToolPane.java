@@ -27,6 +27,9 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import javafx.util.Subscription;
+
+import java.util.function.Consumer;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -55,7 +58,11 @@ public final class ToolPane extends BorderPane {
 
     private final ChangeListener<Boolean> ignoreMouseTransparentListener;
     private final ChangeListener<Boolean> preventPopupAutoHideListener;
+    private final ChangeListener<Boolean> darkModeListener;
     private final Runnable refreshSelectionHandler;
+    private @Nullable Consumer<ConnectorEvent> eventBusSubscriber;
+    private @Nullable Subscription preferenceSubscriptions;
+    private @Nullable Timeline eventDispatcher;
 
     // tabs
     private final TabLine tabLine = new TabLine(
@@ -89,6 +96,7 @@ public final class ToolPane extends BorderPane {
 
         ignoreMouseTransparentListener = (obs, old, val) -> connectorOpts.setIgnoreMouseTransparent(val);
         preventPopupAutoHideListener = (obs, old, val) -> connectorOpts.setPreventPopupAutoHide(val);
+        darkModeListener = (obs, old, val) -> toggleDarkMode(val);
         refreshSelectionHandler = () -> getConnector().refreshSelection();
 
         createLayout();
@@ -98,6 +106,14 @@ public final class ToolPane extends BorderPane {
 
         tabLine.selectTab(InspectorTab.TAB_NAME);
         startListenToEvents(false);
+
+        // Detach everything once the connector stops, so the pane (and the windows
+        // it transitively references) can be garbage-collected.
+        connector.stoppedProperty().subscribe(stopped -> {
+            if (stopped) {
+                detachListeners();
+            }
+        });
     }
 
     /**
@@ -135,7 +151,7 @@ public final class ToolPane extends BorderPane {
          * See {@link Connector#stop()}}.
          */
         public void stop() {
-            connector.start();
+            connector.stop();
         }
 
         /**
@@ -242,6 +258,31 @@ public final class ToolPane extends BorderPane {
     }
 
     /**
+     * Detaches every listener this pane installed on the user's {@link Preferences},
+     * the connector's event bus, and the running {@link Timeline}, so the pane and
+     * the windows it transitively references can be garbage-collected. Triggered
+     * automatically when the connector stops.
+     */
+    private void detachListeners() {
+        preferences.ignoreMouseTransparentProperty().removeListener(ignoreMouseTransparentListener);
+        preferences.preventPopupAutoHideProperty().removeListener(preventPopupAutoHideListener);
+        preferences.darkModeProperty().removeListener(darkModeListener);
+        if (preferenceSubscriptions != null) {
+            preferenceSubscriptions.unsubscribe();
+            preferenceSubscriptions = null;
+        }
+        if (eventBusSubscriber != null) {
+            connector.getEventBus().unsubscribe(eventBusSubscriber);
+            eventBusSubscriber = null;
+        }
+        if (eventDispatcher != null) {
+            eventDispatcher.stop();
+            eventDispatcher = null;
+        }
+        eventQueue.clear();
+    }
+
+    /**
      * Handles the GUI exceptions.
      * <p>
      * Note: We can't use the {@link UncaughtExceptionHandler} because the embedded GUI operates
@@ -288,11 +329,13 @@ public final class ToolPane extends BorderPane {
         preferences.preventPopupAutoHideProperty().addListener(preventPopupAutoHideListener);
         connectorOpts.setPreventPopupAutoHide(preferences.isPreventPopupAutoHide());
 
-        preferences.showLayoutBoundsProperty().subscribe(refreshSelectionHandler);
-        preferences.showBoundsInParentProperty().subscribe(refreshSelectionHandler);
-        preferences.showBaselineProperty().subscribe(refreshSelectionHandler);
+        preferenceSubscriptions = Subscription.combine(
+            preferences.showLayoutBoundsProperty().subscribe(refreshSelectionHandler),
+            preferences.showBoundsInParentProperty().subscribe(refreshSelectionHandler),
+            preferences.showBaselineProperty().subscribe(refreshSelectionHandler)
+        );
 
-        preferences.darkModeProperty().addListener((obs, old, val) -> toggleDarkMode(val));
+        preferences.darkModeProperty().addListener(darkModeListener);
 
         tabLine.setOnTabSelect(tab -> {
             switch (tab) {
@@ -326,7 +369,7 @@ public final class ToolPane extends BorderPane {
         if (useQueue) {
             // Optionally, we can update the GUI on a separate queue, which adds a small delay.
             // This is how it was implemented before and was left as an option.
-            Timeline eventDispatcher = new Timeline(new KeyFrame(Duration.millis(60), event -> {
+            eventDispatcher = new Timeline(new KeyFrame(Duration.millis(60), event -> {
                 // no need to synchronize
                 while (!eventQueue.isEmpty()) {
                     try {
@@ -341,7 +384,7 @@ public final class ToolPane extends BorderPane {
             eventDispatcher.play();
         }
 
-        connector.getEventBus().subscribe(ConnectorEvent.class, event -> {
+        eventBusSubscriber = event -> {
             if (event instanceof MousePosEvent) {
                 // traffic protection
                 if (System.currentTimeMillis() - lastMousePos < 500) {
@@ -355,7 +398,8 @@ public final class ToolPane extends BorderPane {
             } else {
                 dispatchEvent(event);
             }
-        });
+        };
+        connector.getEventBus().subscribe(ConnectorEvent.class, eventBusSubscriber);
     }
 
     private void dispatchEvent(ConnectorEvent connectorEvent) {

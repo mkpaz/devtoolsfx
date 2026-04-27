@@ -2,6 +2,7 @@ package devtoolsfx.gui;
 
 import devtoolsfx.connector.LocalConnector;
 import javafx.application.HostServices;
+import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
@@ -51,16 +52,23 @@ public final class GUI {
         Objects.requireNonNull(primaryStage, "primaryStage can not be null");
         Objects.requireNonNull(preferences, "hostServices can not be null");
 
-        var toolPane = createToolPane(primaryStage, preferences, applicationName);
+        var connector = new LocalConnector(primaryStage, applicationName);
+        var toolPane = new ToolPane(connector, preferences);
         var scene = new Scene(toolPane, DEFAULT_STAGE_WIDTH, DEFAULT_STAGE_HEIGHT);
         scene.setUserAgentStylesheet(USER_AGENT_STYLESHEET);
 
         var toolStage = new Stage();
         toolStage.setScene(scene);
         toolStage.setTitle("devtoolsfx");
-        toolStage.setOnShown(e -> toolPane.getConnector().start());
+        toolStage.setOnShown(e -> connector.start());
 
-        primaryStage.addEventHandler(WindowEvent.WINDOW_CLOSE_REQUEST, event -> toolStage.close());
+        EventHandler<WindowEvent> closeWithPrimary = event -> toolStage.close();
+        primaryStage.addEventHandler(WindowEvent.WINDOW_CLOSE_REQUEST, closeWithPrimary);
+        toolStage.setOnHidden(e -> {
+            primaryStage.removeEventHandler(WindowEvent.WINDOW_CLOSE_REQUEST, closeWithPrimary);
+            connector.stop();
+        });
+
         toolStage.show();
     }
 

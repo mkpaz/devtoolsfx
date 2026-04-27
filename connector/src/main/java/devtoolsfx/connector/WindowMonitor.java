@@ -45,6 +45,7 @@ final class WindowMonitor {
 
     private boolean started;
     private final Map<Integer, Subscription> stylesClassSubs = new HashMap<>();
+    private final ChangeListener<Boolean> inspectModeListener = (obs, old, val) -> refreshRoot();
 
     /**
      * Creates a new WindowMonitor instance. Monitors are not reusable; each instance must
@@ -69,7 +70,7 @@ final class WindowMonitor {
 
         this.attributeListener = new AttributeListener(eventBus, eventSource);
 
-        connectorOpts.inspectModeProperty().addListener((obs, old, val) -> refreshRoot());
+        connectorOpts.inspectModeProperty().addListener(inspectModeListener);
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -97,8 +98,8 @@ final class WindowMonitor {
      * Stops the monitor.
      */
     public void stop() {
-        started = false;
-
+        // changeScene/changeRoot are guarded by `started` and skip work when it's false,
+        // so we tear listeners down first and only flip the flag at the end.
         window.xProperty().removeListener(windowPropertyReportListener);
         window.yProperty().removeListener(windowPropertyReportListener);
         window.widthProperty().removeListener(windowPropertyReportListener);
@@ -111,6 +112,10 @@ final class WindowMonitor {
         // cleanup resources
         clearSelection();
         inspectPane.hide();
+
+        connectorOpts.inspectModeProperty().removeListener(inspectModeListener);
+
+        started = false;
     }
 
     /**

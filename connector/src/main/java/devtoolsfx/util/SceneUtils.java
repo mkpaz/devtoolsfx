@@ -317,7 +317,7 @@ public final class SceneUtils {
                                              Function<N, ObservableValue<V>> obs,
                                              ChangeListener<V> listener) {
         if (node != null) {
-            obs.apply(node).addListener(listener);
+            obs.apply(node).removeListener(listener);
         } else {
             LOGGER.log(Level.INFO, "node is null, this behavior is probably not expected");
         }

@@ -11,6 +11,7 @@ import devtoolsfx.util.SceneUtils;
 import javafx.application.Application;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.scene.control.PopupControl;
 import javafx.stage.PopupWindow;
@@ -43,7 +44,14 @@ public final class LocalConnector implements Connector {
     private final Map<Integer, WindowMonitor> monitors = new HashMap<>();
 
     private final ListChangeListener<Window> windowListChangeListener = this::onWindowListChanged;
+    private final ChangeListener<Boolean> inspectModeListener = (obs, old, val) -> {
+        if (!val) {
+            // prevents ConcurrentModificationException
+            new ArrayList<>(monitors.values()).forEach(monitor -> monitor.setInspectMode(false));
+        }
+    };
     private final ReadOnlyBooleanWrapper started = new ReadOnlyBooleanWrapper();
+    private final ReadOnlyBooleanWrapper stopped = new ReadOnlyBooleanWrapper();
 
     /**
      * See {@link LocalConnector#(Stage, ConnectorOptions , String)}.
@@ -78,12 +86,7 @@ public final class LocalConnector implements Connector {
 
         monitors.put(uidOf(primaryStage), createMonitor(primaryStage, application, true));
 
-        this.opts.inspectModeProperty().addListener((obs, old, val) -> {
-            if (!val) {
-                // prevents ConcurrentModificationException
-                new ArrayList<>(monitors.values()).forEach(monitor -> monitor.setInspectMode(false));
-            }
-        });
+        this.opts.inspectModeProperty().addListener(inspectModeListener);
     }
 
     @Override
@@ -100,13 +103,21 @@ public final class LocalConnector implements Connector {
         started.set(false);
 
         monitors.forEach((hash, monitor) -> monitor.stop());
+        monitors.clear();
         Window.getWindows().removeListener(windowListChangeListener);
+        opts.inspectModeProperty().removeListener(inspectModeListener);
+        stopped.set(true);
         LOGGER.log(Level.INFO, "LocalConnector stopped");
     }
 
     @Override
     public ReadOnlyBooleanProperty startedProperty() {
         return started.getReadOnlyProperty();
+    }
+
+    @Override
+    public ReadOnlyBooleanProperty stoppedProperty() {
+        return stopped.getReadOnlyProperty();
     }
 
     @Override

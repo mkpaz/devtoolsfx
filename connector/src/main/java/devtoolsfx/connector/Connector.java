@@ -39,6 +39,13 @@ public interface Connector {
     ReadOnlyBooleanProperty startedProperty();
 
     /**
+     * Becomes {@code true} once {@link #stop()} has been called and stays so for the
+     * rest of the connector's life. Useful as a one-shot trigger for resource cleanup,
+     * since {@link #startedProperty()} is also {@code false} before the first start.
+     */
+    ReadOnlyBooleanProperty stoppedProperty();
+
+    /**
      * Returns the {@link EventBus} to react to the connector events.
      */
     EventBus getEventBus();
